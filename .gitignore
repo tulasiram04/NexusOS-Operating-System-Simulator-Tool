@@ -1,0 +1,25 @@
+# C++ build directories
+build/
+build_release/
+bin/
+lib/
+*.exe
+*.o
+*.obj
+*.res
+*.zip
+*.log
+logs/
+
+# Node & Frontend build
+web/node_modules/
+web/dist/
+web/dist-portable/
+web/out/
+.env.local
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

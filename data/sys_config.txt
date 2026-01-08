@@ -1,0 +1,11 @@
+# NexusOS Configuration File
+# Generated on: 2026-06-30 15:52:58
+
+os_theme = SAPPHIRE
+replacement_policy = LRU
+vfs_disk_size_kb = 10240
+alloc_policy = FIRST_FIT
+default_scheduler = ROUND_ROBIN
+quantum = 2
+page_size_bytes = 4096
+ram_size_kb = 4096

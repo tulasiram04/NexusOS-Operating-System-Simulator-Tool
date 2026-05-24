@@ -1,0 +1,408 @@
+/* Import a clean modern font stack representing retro sans-serif */
+@import url('https://fonts.googleapis.com/css2?family=Courier+Prime&family=MS+Sans+Serif&family=Outfit:wght@400;600&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --win-bg: #d4d0c8;
+  --win-text: #000000;
+  --win-border-light: #ffffff;
+  --win-border-dark: #808080;
+  --win-border-shadow: #404040;
+  
+  /* Section blue headers */
+  --win-header-bg: #000080;
+  --win-header-text: #ffffff;
+  --win-accent: #0000ff;
+  
+  /* Status colors */
+  --status-ok: #39db64;
+  --status-warn: #f1e05a;
+  --status-err: #ff7b72;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Tahoma', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  user-select: none;
+}
+
+body {
+  background-color: var(--win-bg);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  margin: 0;
+  padding: 0;
+  color: var(--win-text);
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+  background-color: var(--win-bg);
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 var(--win-border-dark);
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--win-bg);
+  border: 2px outset var(--win-border-light);
+  box-shadow: inset 1px 1px 0 #fff;
+}
+::-webkit-scrollbar-button {
+  background-color: var(--win-bg);
+  border: 2px outset var(--win-border-light);
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/* Helper window style containers */
+.win-outset {
+  border: 2px outset var(--win-border-light);
+  background-color: var(--win-bg);
+}
+
+.win-inset {
+  border: 2px inset var(--win-border-light);
+  background-color: #ffffff;
+}
+
+.win-panel {
+  background-color: var(--win-bg);
+  border: 2px outset var(--win-border-light);
+  padding: 2px;
+  box-shadow: 1px 1px 2px rgba(0,0,0,0.15);
+}
+
+.win-header {
+  background-color: var(--win-header-bg);
+  color: var(--win-header-text);
+  font-weight: bold;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Button layout styling */
+.win-btn {
+  background-color: var(--win-bg);
+  border: 2px outset var(--win-border-light);
+  padding: 4px 10px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  outline: none;
+  min-width: 50px;
+  color: var(--win-text);
+}
+.win-btn:active {
+  border: 2px inset var(--win-border-light);
+  padding: 5px 9px 3px 11px;
+}
+.win-btn:disabled {
+  color: var(--win-border-dark);
+  text-shadow: 1px 1px 0 #fff;
+  cursor: not-allowed;
+}
+
+/* Grid & Tables layout */
+.win-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  text-align: left;
+}
+
+.win-table th {
+  background-color: var(--win-bg);
+  border-right: 1.5px solid var(--win-border-dark);
+  border-bottom: 1.5px solid var(--win-border-dark);
+  box-shadow: inset 1px 1px 0 var(--win-border-light);
+  padding: 4px 6px;
+  font-weight: normal;
+  color: #000;
+}
+
+.win-table td {
+  padding: 3px 6px;
+  border-right: 1px solid #e0e0e0;
+  border-bottom: 1px solid #e0e0e0;
+  white-space: nowrap;
+}
+
+.win-table tr:hover td {
+  background-color: #f1f0e6;
+}
+
+.win-table tr.selected td {
+  background-color: #0a246a;
+  color: #ffffff;
+}
+
+/* Input Fields */
+.win-input {
+  border: 2px inset var(--win-border-light);
+  padding: 3px 6px;
+  font-size: 11px;
+  outline: none;
+  background-color: #ffffff;
+  color: #000000;
+}
+
+/* Window Titlebar gradient */
+.win-titlebar {
+  background: linear-gradient(90deg, #0a246a 0%, #a6caf0 100%);
+  color: #ffffff;
+  font-weight: bold;
+  font-size: 12px;
+  padding: 3px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  -webkit-app-region: drag; /* Allows moving window by dragging custom titlebar */
+}
+
+.win-titlebar-btn {
+  width: 16px;
+  height: 14px;
+  border: 2px outset var(--win-border-light);
+  background-color: var(--win-bg);
+  font-size: 9px;
+  font-weight: bold;
+  color: var(--win-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  line-height: 0;
+  margin-left: 2px;
+  -webkit-app-region: no-drag; /* Makes buttons interactive and clickable */
+}
+.win-titlebar-btn:active {
+  border: 2px inset var(--win-border-light);
+}
+.win-titlebar-btn:active svg {
+  transform: translate(1px, 1px);
+}
+
+/* Divider bars */
+.win-divider-v {
+  width: 2px;
+  background-color: var(--win-border-dark);
+  border-right: 1px solid var(--win-border-light);
+  margin: 0 4px;
+}
+
+.win-divider-h {
+  height: 2px;
+  background-color: var(--win-border-dark);
+  border-bottom: 1px solid var(--win-border-light);
+  margin: 4px 0;
+}
+
+/* Theme system overrides */
+.win-panel[data-theme="dark"] {
+  --win-bg: #2d2d2d;
+  --win-text: #ffffff;
+  --win-border-light: #4c4c4c;
+  --win-border-dark: #1e1e1e;
+  --win-header-bg: #444444;
+  --win-header-text: #ffffff;
+  --win-accent: #3794ff;
+  background-color: #2d2d2d;
+  color: #ffffff;
+}
+.win-panel[data-theme="dark"] .win-titlebar {
+  background: linear-gradient(90deg, #1e1e1e 0%, #444444 100%);
+}
+.win-panel[data-theme="dark"] .win-inset {
+  background-color: #1e1e1e;
+  color: #ffffff;
+  border-color: #4c4c4c;
+}
+.win-panel[data-theme="dark"] .win-table tr:hover td {
+  background-color: #383838;
+}
+.win-panel[data-theme="dark"] .win-table th {
+  background-color: #2d2d2d;
+  color: #fff;
+  border-color: #1e1e1e;
+}
+
+.win-panel[data-theme="matrix"] {
+  --win-bg: #000000;
+  --win-text: #39db64;
+  --win-border-light: #00ff00;
+  --win-border-dark: #008800;
+  --win-header-bg: #003300;
+  --win-header-text: #39db64;
+  --win-accent: #39db64;
+  background-color: #000000;
+  color: #39db64;
+}
+.win-panel[data-theme="matrix"] .win-titlebar {
+  background: #002200;
+}
+.win-panel[data-theme="matrix"] .win-inset {
+  background-color: #000000;
+  color: #39db64;
+  border-color: #00ff00;
+}
+.win-panel[data-theme="matrix"] .win-table tr:hover td {
+  background-color: #002200;
+}
+.win-panel[data-theme="matrix"] .win-table th {
+  background-color: #001100;
+  color: #39db64;
+  border-color: #00aa00;
+}
+
+.win-panel[data-theme="custom"] {
+  --win-bg: #f5f7fa;
+  --win-text: #34495e;
+  --win-border-light: #ffffff;
+  --win-border-dark: #cbd5e0;
+  --win-header-bg: #34495e;
+  --win-header-text: #ffffff;
+  --win-accent: #3498db;
+  background-color: #f5f7fa;
+  color: #34495e;
+}
+.win-panel[data-theme="custom"] .win-titlebar {
+  background: linear-gradient(90deg, #34495e 0%, #3498db 100%);
+}
+.win-panel[data-theme="custom"] .win-inset {
+  background-color: #ffffff;
+  color: #34495e;
+  border-color: #cbd5e0;
+}
+.win-panel[data-theme="custom"] .win-table tr:hover td {
+  background-color: #e2e8f0;
+}
+.win-panel[data-theme="custom"] .win-table th {
+  background-color: #edf2f7;
+  color: #34495e;
+  border-color: #cbd5e0;
+}
+
+/* Dropdown Menu Styles */
+.win-dropdown {
+  background-color: var(--win-bg);
+  border: 2px outset var(--win-border-light);
+  padding: 2px;
+  box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.win-dropdown-item {
+  font-size: 11px;
+  padding: 4px 16px 4px 10px;
+  cursor: pointer;
+  color: var(--win-text);
+  white-space: nowrap;
+}
+
+.win-dropdown-item:hover {
+  background-color: #0a246a;
+  color: #ffffff;
+}
+
+/* Theme overrides for dropdown selections */
+.win-panel[data-theme="dark"] .win-dropdown-item:hover {
+  background-color: #444444;
+  color: #ffffff;
+}
+
+.win-panel[data-theme="matrix"] .win-dropdown-item:hover {
+  background-color: #00aa00;
+  color: #000000;
+}
+
+.win-panel[data-theme="custom"] .win-dropdown-item:hover {
+  background-color: #3498db;
+  color: #ffffff;
+}
+
+/* Modal Dialog Styles */
+.win-modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+.win-modal {
+  width: 420px;
+  background-color: var(--win-bg);
+  border: 2px outset var(--win-border-light);
+  padding: 3px;
+  box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+}
+
+.win-modal-titlebar {
+  background: linear-gradient(90deg, #0a246a 0%, #a6caf0 100%);
+  color: #ffffff;
+  font-weight: bold;
+  font-size: 11px;
+  padding: 3px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.win-panel[data-theme="dark"] .win-modal-titlebar {
+  background: linear-gradient(90deg, #1e1e1e 0%, #444444 100%);
+}
+
+.win-panel[data-theme="matrix"] .win-modal-titlebar {
+  background: #002200;
+}
+
+.win-panel[data-theme="custom"] .win-modal-titlebar {
+  background: linear-gradient(90deg, #34495e 0%, #3498db 100%);
+}
+
+.win-modal-body {
+  padding: 15px;
+  display: flex;
+  gap: 15px;
+  align-items: flex-start;
+}
+
+.win-modal-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.win-modal-text {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--win-text);
+  flex-grow: 1;
+}
+
+.win-modal-footer {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+}
+

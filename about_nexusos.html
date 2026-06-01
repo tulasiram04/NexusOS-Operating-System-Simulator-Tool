@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexusOS - Visualizing Operating System Internals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/twemoji.min.js" crossorigin="anonymous"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      twemoji.parse(document.body, {
+        callback: function(icon, options, variant) {
+          return 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.0.1/img/apple/64/' + icon + '.png';
+        }
+      });
+    });
+    function switchArchTab(event, tabId) {
+      const contents = document.querySelectorAll('.arch-tab-content');
+      contents.forEach(content => content.classList.remove('active-content'));
+      
+      const buttons = document.querySelectorAll('.tab-btn');
+      buttons.forEach(btn => btn.classList.remove('active'));
+      
+      document.getElementById(tabId).classList.add('active-content');
+      event.currentTarget.classList.add('active');
+    }
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'neutral',
+      themeVariables: {
+        fontFamily: '"Plus Jakarta Sans", sans-serif'
+      }
+    });
+  </script>
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --card-bg: rgba(255, 255, 255, 0.95);
+      --card-border: rgba(148, 163, 184, 0.16);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent-purple: #7c3aed;
+      --accent-cyan: #0891b2;
+      --accent-green: #059669;
+      --accent-orange: #d97706;
+      --accent-blue: #2563eb;
+      --gradient-purple-cyan: linear-gradient(135deg, #7c3aed 0%, #0891b2 100%);
+      --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+      --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    img.emoji {
+      height: 1.25em;
+      width: 1.25em;
+      margin: 0 .15em 0 .2em;
+      vertical-align: -0.2em;
+      display: inline-block;
+    }
+
+    /* Soft light gradient background decorations */
+    .bg-blob-1 {
+      position: absolute;
+      top: -10%;
+      left: -10%;
+      width: 50vw;
+      height: 50vw;
+      background: radial-gradient(circle, rgba(124, 58, 237, 0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .bg-blob-2 {
+      position: absolute;
+      top: 40%;
+      right: -10%;
+      width: 45vw;
+      height: 45vw;
+      background: radial-gradient(circle, rgba(8, 145, 178, 0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 60px 24px;
+      position: relative;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 75px;
+    }
+
+    .logo-container {
+      display: inline-block;
+      position: relative;
+      margin-bottom: 24px;
+    }
+
+    .logo-shadow {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 90px;
+      height: 90px;
+      background: var(--gradient-purple-cyan);
+      filter: blur(25px);
+      opacity: 0.3;
+      border-radius: 50%;
+      z-index: -1;
+    }
+
+    .logo-img {
+      width: 90px;
+      height: 90px;
+      object-fit: contain;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      background-color: #fff;
+      padding: 10px;
+      box-shadow: var(--shadow-md);
+    }
+
+    h1 {
+      font-size: 3.4rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 18px;
+      letter-spacing: -0.03em;
+    }
+
+    header p {
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      max-width: 750px;
+      margin: 0 auto;
+      font-weight: 400;
+    }
+
+    section {
+      margin-bottom: 90px;
+    }
+
+    h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 35px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    h2 .header-text {
+      background: var(--gradient-purple-cyan);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: inline-block;
+    }
+
+    h2 .header-icon {
+      font-size: 2rem;
+      vertical-align: middle;
+      display: inline-block;
+    }
+
+    /* Column alignment layouts */
+    .two-col-layout {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .two-col-layout.reverse {
+      grid-template-columns: 0.9fr 1.1fr;
+    }
+
+    @media (max-width: 900px) {
+      .two-col-layout, .two-col-layout.reverse {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Explanatory cards */
+    .panel-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 35px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 40px;
+      backdrop-filter: blur(12px);
+    }
+
+    .panel-description h3 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      padding-bottom: 10px;
+    }
+
+    .panel-description p {
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      font-size: 1.05rem;
+    }
+
+    /* Side by Side layout styling */
+    .side-by-side-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      margin-bottom: 30px;
+    }
+
+    @media (max-width: 768px) {
+      .side-by-side-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Grid cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 25px;
+      margin-bottom: 35px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: transparent;
+      transition: background 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .card.purple:hover::before { background: var(--accent-purple); }
+    .card.cyan:hover::before { background: var(--accent-cyan); }
+    .card.green:hover::before { background: var(--accent-green); }
+    .card.orange:hover::before { background: var(--accent-orange); }
+
+    .card-icon {
+      font-size: 2.2rem;
+      margin-bottom: 14px;
+      display: inline-block;
+    }
+
+    .card h4 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+
+    /* Screenshot wrapper cards */
+    .screenshot-wrapper {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 10px;
+      box-shadow: var(--shadow-md);
+      transition: box-shadow 0.3s, border-color 0.3s;
+    }
+
+    .screenshot-wrapper:hover {
+      box-shadow: var(--shadow-lg);
+      border-color: rgba(124, 58, 237, 0.15);
+    }
+
+    .screenshot-container {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      background: #f1f5f9;
+    }
+
+    .screenshot-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: transform 0.4s ease;
+    }
+
+    .screenshot-container:hover .screenshot-img {
+      transform: scale(1.015);
+    }
+
+    .screenshot-caption {
+      padding: 12px 8px 2px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .screenshot-badge {
+      background: rgba(124, 58, 237, 0.08);
+      color: var(--accent-purple);
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid rgba(124, 58, 237, 0.12);
+    }
+
+    .screenshot-badge.cyan {
+      background: rgba(8, 145, 178, 0.08);
+      color: var(--accent-cyan);
+      border-color: rgba(8, 145, 178, 0.12);
+    }
+
+    /* Transition Explanations styling */
+    .transition-explanation {
+      background: rgba(255, 255, 255, 0.6);
+      border-radius: 16px;
+      padding: 25px;
+      border: 1px dashed rgba(124, 58, 237, 0.2);
+      margin-top: 15px;
+    }
+
+    .transition-explanation h4 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .transition-explanation p {
+      font-size: 0.98rem;
+      color: var(--text-muted);
+      margin-bottom: 15px;
+      line-height: 1.6;
+    }
+
+    /* List highlights */
+    .details-list {
+      list-style-type: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .details-item {
+      background: #ffffff;
+      border-left: 4px solid var(--accent-purple);
+      padding: 16px 20px;
+      border-radius: 0 16px 16px 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .details-item.cyan { border-left-color: var(--accent-cyan); }
+    .details-item.green { border-left-color: var(--accent-green); }
+    .details-item.orange { border-left-color: var(--accent-orange); }
+    .details-item.blue { border-left-color: var(--accent-blue); }
+
+    .details-item strong {
+      color: #0f172a;
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .details-item p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Commands console wrapper */
+    .commands-container {
+      background: #0f172a;
+      border-radius: 20px;
+      padding: 35px;
+      color: #f1f5f9;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .command-step {
+      margin-bottom: 25px;
+    }
+
+    .command-step:last-child {
+      margin-bottom: 0;
+    }
+
+    .command-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .command-code-box {
+      background: #090d16;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 15px 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      color: #38bdf8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #9ca3af;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    /* Tabbed Architecture section */
+    .tab-btn {
+      background: #f1f5f9;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 10px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-family: inherit;
+      font-weight: 600;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+    .tab-btn.active {
+      background: var(--gradient-purple-cyan);
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 4px 10px rgba(124, 58, 237, 0.2);
+    }
+    .arch-tab-content {
+      position: absolute;
+      visibility: hidden;
+      pointer-events: none;
+      height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      transform: translateY(4px);
+    }
+    .arch-tab-content.active-content {
+      position: relative;
+      visibility: visible;
+      pointer-events: auto;
+      height: auto;
+      overflow: visible;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 90px;
+      padding-top: 35px;
+      border-top: 1px solid var(--card-border);
+      color: #64748b;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-blob-1"></div>
+  <div class="bg-blob-2"></div>
+
+  <div class="container">
+    <header>
+      <div class="logo-container">
+        <div class="logo-shadow"></div>
+        <img src="web/public/favicon.png" alt="NexusOS Logo" class="logo-img" onerror="this.src='web/public/favicon.svg'">
+      </div>
+      <h1>Welcome to NexusOS</h1>
+      <p>An Operating System simulator that provides a visual dashboard to demonstrate how a computer manages tasks, schedules processes, and maps physical memory in real time.</p>
+    </header>
+
+    <!-- The Restaurant Analogy Introduction -->
+    <section>
+      <h2><span class="header-icon">🍔</span> <span class="header-text">The Analogy: Computer as a Restaurant</span></h2>
+      <p style="color: var(--text-muted); margin-bottom: 35px; font-size: 1.1rem; font-weight: 300;">
+        Operating systems usually run quietly in the background. To visualize what happens behind the scenes, think of it as a busy restaurant:
+      </p>
+      <div class="grid">
+        <div class="card purple">
+          <div class="card-icon">👨‍🍳</div>
+          <h4>The CPU is the Chef</h4>
+          <p>The core processor acts as the head chef. The chef is extremely fast but can cook only one specific customer order at a single time.</p>
+        </div>
+        <div class="card cyan">
+          <div class="card-icon">📝</div>
+          <h4>A Process is an Order</h4>
+          <p>Each food order (process) has a specific "Burst Time" (cooking effort required) and a "Memory Size" (table space needed for prep work).</p>
+        </div>
+        <div class="card green">
+          <div class="card-icon">📋</div>
+          <h4>The Scheduler is the Manager</h4>
+          <p>The manager decides cooking order. Under Round Robin, each order gets 2 minutes (Quantum = 2) before switching turns.</p>
+        </div>
+        <div class="card orange">
+          <h4>RAM is the Prep Table</h4>
+          <div class="card-icon">🍱</div>
+          <p>The prep counter has limited workspace (4096 KB). Orders occupy space while active, clearing off once they are complete.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Box-by-Box tour with screenshots and kitchen stories -->
+    <section>
+      <h2><span class="header-icon">🗺️</span> <span class="header-text">Tour of the Panel Elements</span></h2>
+
+      <!-- Comparison 1: Live System Overview & Graphs -->
+      <div class="panel-card">
+        <div class="panel-description">
+          <h3>1. Live System Overview & History Graphs</h3>
+          <p>Monitors resource utilization and workload trends over time.</p>
+
+          <div class="side-by-side-container">
+            <div class="screenshot-wrapper">
+              <div class="screenshot-container">
+                <img src="web/public/live_system_overview_old.png" alt="Live System Overview - Idle State" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>Idle State: Basic system startup metrics and flat graphs.</span>
+                <span class="screenshot-badge">Startup</span>
+              </div>
+            </div>
+            <div class="screenshot-wrapper">
+              <div class="screenshot-container">
+                <img src="web/public/live_system_overview_active.png" alt="Live System Overview - Active Simulation State" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>Active State: Dynamic workload cycles and resource spikes.</span>
+                <span class="screenshot-badge cyan">Active Simulation</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="transition-explanation">
+            <h4>🍲 The Kitchen Transition: Rest to Rush Hour</h4>
+            <p>
+              <strong>Idle/Startup State:</strong> On the left, the kitchen is quiet. The chef (CPU) is relaxed at 8% usage, having handled only 5 task swaps (Context Switches). The prep counter is empty (0/4096 KB), and the scrolling timeline graphs are flat and quiet.
+            </p>
+            <p>
+              <strong>Active State:</strong> On the right, commands have been executed, and multiple customer orders are processed. The graphs spike and wave, visually tracking the chef's effort and table load. The context switch count rises to 26, tracking the rapid task transitions.
+            </p>
+            <div class="details-list">
+              <div class="details-item">
+                <strong>⚙️ CPU Usage</strong>: Shows how hard the chef is working. Spikes correspond to periods of heavy chopping and stove preparation.
+              </div>
+              <div class="details-item cyan">
+                <strong>💾 Memory Usage</strong>: Measures how much of the counter (RAM) holds ingredients. It climbs as orders load, and drops as they leave the kitchen.
+              </div>
+              <div class="details-item green">
+                <strong>⏱️ System Tick & Switches</strong>: Ticks count clock heartbeats, and switches log how many times the chef rotated dishes on the stove.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison 2: CPU Scheduler Gantt Timeline -->
+      <div class="panel-card">
+        <div class="panel-description">
+          <h3>2. CPU Scheduler Gantt Timeline</h3>
+          <p>The visual sequence record showing who held the CPU over the last 28 ticks.</p>
+
+          <div class="side-by-side-container">
+            <div class="screenshot-wrapper">
+              <div class="screenshot-container">
+                <img src="web/public/gantt_timeline_old.png" alt="Gantt Timeline - Idle State" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>Idle Timeline: Complete series of Idle (I) blocks.</span>
+                <span class="screenshot-badge">Idle</span>
+              </div>
+            </div>
+            <div class="screenshot-wrapper">
+              <div class="screenshot-container">
+                <img src="web/public/gantt_timeline_active.png" alt="Gantt Timeline - Active State" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>Active Timeline: Rotating blocks for Browser (B), Game (G), and Music (M).</span>
+                <span class="screenshot-badge cyan">Scheduling</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="transition-explanation">
+            <h4>📋 The Kitchen Transition: Manager Schedules Turns</h4>
+            <p>
+              <strong>Idle Timeline:</strong> On the left, the timeline is filled with <strong>I (Idle)</strong> blocks. The kitchen has no incoming tickets, so the chef rests, leaving the burners empty.
+            </p>
+            <p>
+              <strong>Active Timeline:</strong> On the right, tasks are added. Under the **Round Robin** scheduler rules (Quantum = 2), the manager lets the chef cook each process for exactly 2 ticks before swapping. The timeline displays <strong>B</strong> (Browser), <strong>G</strong> (Game), and <strong>M</strong> (Music) blocks showing how they share time on the stove.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison 3: Running Process & Queues -->
+      <div class="panel-card">
+        <div class="panel-description">
+          <h3>3. Running Process & Queues</h3>
+          <p>Monitors task queues as they transition through scheduler states.</p>
+
+          <div class="side-by-side-container">
+            <div class="screenshot-wrapper">
+              <div class="screenshot-container">
+                <img src="web/public/running_queues_old.png" alt="Running Process and Queues - Idle State" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>Idle Queues: Running process is 'System Idle', ready queue is empty.</span>
+                <span class="screenshot-badge">Idle</span>
+              </div>
+            </div>
+            <div class="screenshot-wrapper">
+              <div class="screenshot-container">
+                <img src="web/public/running_queues_active.png" alt="Running Process and Queues - Active State" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>Active Queues: Browser is running; Game and Music wait in queue.</span>
+                <span class="screenshot-badge cyan">Active Queue</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="transition-explanation">
+            <h4>🏃 The Kitchen Transition: Lined up for the stove</h4>
+            <p>
+              <strong>Idle State:</strong> The running process pane reads <em>System Idle</em>. The ready line (Ready Queue) is empty, meaning no orders are waiting to be processed.
+            </p>
+            <p>
+              <strong>Active State:</strong> <strong>Browser (PID: 100)</strong> is currently on the stove, showing its remaining burst time and a progress bar. Behind it, <strong>Game (101)</strong> and <strong>Music (102)</strong> wait in the Ready Queue. When Browser's 2-tick turn finishes, the manager shifts it to the back of the queue and pulls Game onto the stove.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 4: Process Table -->
+      <div class="panel-card">
+        <div class="two-col-layout">
+          <div class="panel-description">
+            <h3>4. The Process Table</h3>
+            <p>A list of all programs created in the active session, tracking detail records.</p>
+            <p>
+              Displays each program's details, including its **State** (RUNNING, READY, or TERMINATED once completed), **Priority**, remaining CPU work (**Left**), and allocated RAM (**Memory**).
+            </p>
+          </div>
+          <div>
+            <div class="screenshot-wrapper">
+              <div class="screenshot-container">
+                <img src="web/public/process_table.png" alt="Process Table Screenshot" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>Grid displaying active, waiting, and terminated processes.</span>
+                <span class="screenshot-badge">Process List</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 5: Segmented Memory Map -->
+      <div class="panel-card">
+        <div class="two-col-layout reverse">
+          <div>
+            <div class="screenshot-wrapper">
+              <div class="screenshot-container">
+                <img src="web/public/memory_map.png" alt="Segmented Memory Map Screenshot" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>Visual bar representing partitioned memory sectors in RAM.</span>
+                <span class="screenshot-badge">Memory Layout</span>
+              </div>
+            </div>
+          </div>
+          <div class="panel-description">
+            <h3>5. Segmented Memory Map</h3>
+            <p>Visualizes physical memory pages allocated across RAM partitions.</p>
+            <p>
+              Shows how the prep table is divided among the active tasks: <strong>P:103 (Browser, 512 KB)</strong>, <strong>P:104 (Game, 1024 KB)</strong>, and <strong>P:105 (Music, 256 KB)</strong> are occupying the space, leaving <strong>2304 KB</strong> free counter space.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison 6: System Configuration & Resource Allocation -->
+      <div class="panel-card">
+        <div class="panel-description">
+          <h3>6. System Config & Resource Allocations</h3>
+          <p>Displays system diagnostic records, scheduler properties, and hardware device states.</p>
+
+          <div class="side-by-side-container">
+            <div class="screenshot-wrapper">
+              <div class="screenshot-container">
+                <img src="web/public/sched_info_resources_old.png" alt="System Config and Resources - Idle State" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>Idle State: Ticker logs normal state; all devices are Idle.</span>
+                <span class="screenshot-badge">Idle</span>
+              </div>
+            </div>
+            <div class="screenshot-wrapper">
+              <div class="screenshot-container">
+                <img src="web/public/sched_info_resources_active.png" alt="System Config and Resources - Active State" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>Active State: System ticks advanced; CPU Core, Disk, and Network are locked.</span>
+                <span class="screenshot-badge cyan">Active Lock</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="transition-explanation">
+            <h4>🔌 The Kitchen Transition: Sharing Appliances</h4>
+            <p>
+              <strong>Idle/Startup State:</strong> On the left, the notification log records standard tick events. Under Resource Allocation, all virtual hardware devices (CPU Core, Printer, Disk, Network, Scanner) are marked as <em>Idle</em> because no processes are running.
+            </p>
+            <p>
+              <strong>Active State:</strong> On the right, tasks have loaded and started executing. The system tick count has advanced to 481. Under Resource Allocation, the devices are locked by active processes. In this active snapshot, <strong>Game (PID: 107)</strong> is running on the <strong>CPU Core</strong>, while <strong>Music (PID: 108)</strong> locks the <strong>Disk</strong> to stream audio data, and <strong>Browser (PID: 10...)</strong> locks the <strong>Network</strong> device to download pages.
+            </p>
+            <div class="details-list" style="margin-bottom: 20px;">
+              <div class="details-item orange">
+                <strong>🔌 Device Locking Rules</strong>
+                <p>Processes request specific hardware depending on their name. Process names containing <em>browser</em> automatically lock the <strong>Network</strong>, names with <em>music</em> or <em>spotify</em> lock the <strong>Disk</strong>, and names with <em>vscode</em> or <em>editor</em> lock the <strong>Printer</strong>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- System Architecture & Flowchart -->
+    <section>
+      <h2><span class="header-icon">🧬</span> <span class="header-text">System Architecture & Execution Flow</span></h2>
+      <div class="panel-card">
+        <div class="panel-description">
+          <h3>Kernel Execution Flowchart</h3>
+          <p>Explore the architecture in simplified, color-coded phases. Click the tabs below to switch views.</p>
+        </div>
+
+        <div class="architecture-tabs">
+          <div class="tab-buttons" style="display: flex; gap: 8px; margin-bottom: 25px; overflow-x: auto; padding-bottom: 8px;">
+            <button class="tab-btn active" onclick="switchArchTab(event, 'arch-overview')">🗺️ High-Level Map</button>
+            <button class="tab-btn" onclick="switchArchTab(event, 'arch-boot')">🚀 1. Boot & Daemons</button>
+            <button class="tab-btn" onclick="switchArchTab(event, 'arch-tick')">⏱️ 2. Kernel Tick Loop</button>
+            <button class="tab-btn" onclick="switchArchTab(event, 'arch-deadlock')">🛡️ 3. Deadlock Recovery</button>
+            <button class="tab-btn" onclick="switchArchTab(event, 'arch-ui')">🎨 4. UI Paint & Input</button>
+          </div>
+
+          <!-- Overview Tab -->
+          <div id="arch-overview" class="arch-tab-content active-content">
+            <div style="overflow-x: auto; width: 100%; padding: 10px 0;">
+              <div class="mermaid" style="min-width: 800px; margin: 0 auto; display: block;">
+                flowchart TD
+                    classDef boot fill:#faf5ff,stroke:#d8b4fe,stroke-width:2px,color:#5b21b6;
+                    classDef daemon fill:#f0f9ff,stroke:#bae6fd,stroke-width:2px,color:#0369a1;
+                    classDef tick fill:#f0fdf4,stroke:#bbf7d0,stroke-width:2px,color:#166534;
+                    classDef deadlock fill:#fff1f2,stroke:#fecdd3,stroke-width:2px,color:#9f1239;
+                    classDef ui fill:#eff6ff,stroke:#bfdbfe,stroke-width:2px,color:#1e40af;
+
+                    A["1. System Boot<br>(Kernel::boot)"] --> B["2. Spawn Background Daemons<br>(Threads: Scheduler, Deadlock, GUI, Redraw)"]
+                    B --> C["3. Kernel Tick Cycle<br>(Process Dispatch & Memory Mapping)"]
+                    B --> D["4. Deadlock Monitor<br>(Banker's Safety Check)"]
+                    B --> E["5. UI & Shell Input<br>(GDI Double-Buffering & WndProc)"]
+                    
+                    C -.->|"Modify State"| E
+                    E -.->|"Run Command"| C
+                    D -.->|"Terminate Victims"| C
+
+                    class A boot;
+                    class B daemon;
+                    class C tick;
+                    class D deadlock;
+                    class E ui;
+              </div>
+            </div>
+          </div>
+
+          <!-- Boot & Daemons Tab -->
+          <div id="arch-boot" class="arch-tab-content">
+            <div style="overflow-x: auto; width: 100%; padding: 10px 0;">
+              <div class="mermaid" style="min-width: 900px; margin: 0 auto; display: block;">
+                flowchart TB
+                    classDef bootNode fill:#f3e8ff,stroke:#c084fc,stroke-width:1.5px,color:#5b21b6;
+                    classDef daemonNode fill:#e0f2fe,stroke:#7dd3fc,stroke-width:1.5px,color:#0369a1;
+
+                    subgraph Boot["1. System Boot Sequence (Kernel::boot)"]
+                        A[Start Boot] --> B[Logger Init]
+                        B --> C["Render Boot Screen (BootManager)"]
+                        C --> D["Load Config (ConfigManager)"]
+                        D --> E["Initialize Subsystems"]
+                        E --> E1["UserManager & Security"]
+                        E --> E2["MemoryManager (RAM Map)"]
+                        E --> E3["VFS (disk.bin Block Map)"]
+                        E --> E4["ResourceManager"]
+                        E --> E5["Default CPUScheduler Strategy"]
+                        E1 & E2 & E3 & E4 & E5 --> F["Spawn Background Daemons"]
+                    end
+
+                    subgraph Daemons["2. Thread Architecture & Daemons"]
+                        direction LR
+                        F1["Scheduler Daemon Thread\n(Runs every 150ms)"]
+                        F2["Resource/Deadlock Monitor Thread\n(Runs every 2s)"]
+                        F3["Main GUI WndProc Thread\n(Dispatches Win32 Messages)"]
+                        F4["Dashboard UI Refresh Thread\n(Forces redrawing)"]
+                    end
+
+                    F --> F1 & F2 & F3 & F4
+
+                    style Boot fill:#faf5ff,stroke:#d8b4fe,stroke-width:1px,rx:12px,ry:12px
+                    style Daemons fill:#f0f9ff,stroke:#bae6fd,stroke-width:1px,rx:12px,ry:12px
+
+                    class A,B,C,D,E,E1,E2,E3,E4,E5,F bootNode;
+                    class F1,F2,F3,F4 daemonNode;
+              </div>
+            </div>
+          </div>
+
+          <!-- Tick Loop Tab -->
+          <div id="arch-tick" class="arch-tab-content">
+            <div style="overflow-x: auto; width: 100%; padding: 10px 0;">
+              <div class="mermaid" style="min-width: 900px; margin: 0 auto; display: block;">
+                flowchart TB
+                    classDef tickNode fill:#dcfce7,stroke:#86efac,stroke-width:1.5px,color:#166534;
+
+                    subgraph TickLoop["3. Kernel Tick Cycle (Kernel::tick_system)"]
+                        G["Increment System Tick"] --> H["CPUScheduler::select_next_process"]
+                        H --> I{Process Active?}
+                        I -- Yes --> J["Process Dispatch (READY -> RUNNING)"]
+                        I -- No --> K["Increment CPU Idle Ticks"]
+                        J --> L["Simulate Memory Access & Page References"]
+                        L --> L1["TLB Lookup & Page Table Mapping"]
+                        L1 --> L2{"Page Fault?"}
+                        L2 -- Yes --> L3["Page Replacement (FIFO/LRU/Optimal)"]
+                        L2 -- No --> L4["Access Memory Frame"]
+                        L3 & L4 --> M["Decrement Burst Time"]
+                        M --> N{"Burst Time == 0?"}
+                        N -- Yes --> O["Transition to TERMINATED"]
+                        O --> O1["Deallocate Memory & Resources"]
+                        O --> O2["Update Metrics & Log Event"]
+                        N -- No --> P["Return to CPUScheduler Ready Queue"]
+                        K & O2 & P --> Q["Ready Processes waiting_time++"]
+                    end
+
+                    style TickLoop fill:#f0fdf4,stroke:#bbf7d0,stroke-width:1px,rx:12px,ry:12px
+
+                    class G,H,I,J,K,L,L1,L2,L3,L4,M,N,O,O1,O2,P,Q tickNode;
+              </div>
+            </div>
+          </div>
+
+          <!-- Deadlock Tab -->
+          <div id="arch-deadlock" class="arch-tab-content">
+            <div style="overflow-x: auto; width: 100%; padding: 10px 0;">
+              <div class="mermaid" style="min-width: 800px; margin: 0 auto; display: block;">
+                flowchart TB
+                    classDef deadlockNode fill:#ffe4e6,stroke:#fca5a5,stroke-width:1.5px,color:#9f1239;
+
+                    subgraph DeadlockCheck["4. Deadlock Detection & Recovery"]
+                        R["Construct Resource Allocation Graph (RAG)"] --> S["Run DFS Cycle Detection & Banker's Safety Check"]
+                        S --> T{"Deadlock Detected?"}
+                        T -- Yes --> U["Trigger Notification & Initiate Victim Recovery"]
+                        U --> V["Release Victim Process Locks"]
+                        T -- No --> W["System Safe State Continues"]
+                    end
+
+                    style DeadlockCheck fill:#fff1f2,stroke:#fecdd3,stroke-width:1px,rx:12px,ry:12px
+
+                    class R,S,T,U,V,W deadlockNode;
+              </div>
+            </div>
+          </div>
+
+          <!-- UI Tab -->
+          <div id="arch-ui" class="arch-tab-content">
+            <div style="overflow-x: auto; width: 100%; padding: 10px 0;">
+              <div class="mermaid" style="min-width: 900px; margin: 0 auto; display: block;">
+                flowchart TB
+                    classDef uiNode fill:#dbeafe,stroke:#93c5fd,stroke-width:1.5px,color:#1e40af;
+
+                    subgraph UILayer["5. GDI Rendering & Shell Input"]
+                        direction TB
+                        X["Win32 Input (Key / Mouse / Shell Command)"] --> Y["Shell Command Parser (Command Pattern)"]
+                        Y --> Z["Direct Kernel, VFS, Memory Modifications"]
+                        
+                        AA["Trigger Double Buffered WM_PAINT"] --> AB["Create Compatible DC & Memory Bitmap (Prevents Flicker)"]
+                        AB --> AC["Render Modular Panels"]
+                        AC --> AC1["CPUPanel (Gantt Chart & Scheduler Averages)"]
+                        AC --> AC2["MemoryPanel (RAM Frame Grid & Page Table Status)"]
+                        AC --> AC3["ProcessPanel (PCB Listing Table)"]
+                        AC --> AC4["QueuePanel (Ready/Blocked/Waiting Lists)"]
+                        AC --> AC5["ResourcePanel (Peripheral Lock Matrices)"]
+                        AC --> AC6["EventLogPanel & TerminalWidget Console Output"]
+                        AC1 & AC2 & AC3 & AC4 & AC5 & AC6 --> AD["BitBlt Buffer to Screen HDC"]
+                    end
+
+                    style UILayer fill:#eff6ff,stroke:#bfdbfe,stroke-width:1px,rx:12px,ry:12px
+
+                    class X,Y,Z,AA,AB,AC,AC1,AC2,AC3,AC4,AC5,AC6,AD uiNode;
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- First commands instructions -->
+    <section>
+      <h2><span class="header-icon">💻</span> <span class="header-text">Operating the Simulator: First Commands</span></h2>
+      <div class="commands-container">
+        <div class="command-step">
+          <div class="command-title">Step 1: Spawning Three Programs</div>
+          <div class="command-code-box">
+            <span>create Browser 2 8 512 create Game 1 12 1024 create Music 3 6 256</span>
+            <button class="copy-btn" onclick="navigator.clipboard.writeText('create Browser 2 8 512 create Game 1 12 1024 create Music 3 6 256')">Copy</button>
+          </div>
+          <p style="font-size: 0.95rem; color: #cbd5e1">
+            Creates three programs simultaneously: a <strong>Browser</strong> (PID 100, priority 2, 8 ticks, 512 KB), a <strong>Game</strong> (PID 101, priority 1, 12 ticks, 1024 KB), and <strong>Music</strong> (PID 102, priority 3, 6 ticks, 256 KB). The RAM map will allocate partition blocks for them immediately.
+          </p>
+        </div>
+        <div class="command-step" style="margin-top: 30px;">
+          <div class="command-title">Step 2: Running the Clock for 20 Ticks</div>
+          <div class="command-code-box">
+            <span>run 20</span>
+            <button class="copy-btn" onclick="navigator.clipboard.writeText('run 20')">Copy</button>
+          </div>
+          <p style="font-size: 0.95rem; color: #cbd5e1">
+            Steps the simulator forward by <strong>20 ticks</strong>. The CPU cycles between the Browser, Game, and Music player using the Round Robin scheduler policy, generating context switches and scrolling timeline blocks.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Try This Next: Advanced Simulator Configurations -->
+    <section>
+      <h2><span class="header-icon">🚀</span> <span class="header-text">Try This Next!</span></h2>
+      <p style="color: var(--text-muted); margin-bottom: 20px;">
+        Test advanced kernel rules and safety checks by running these commands inside the terminal:
+      </p>
+      <div class="commands-container">
+        <div class="command-step">
+          <div class="command-title">Change the Active CPU Scheduler Strategy to First-Come First-Served</div>
+          <div class="command-code-box">
+            <span>scheduler FCFS</span>
+            <button class="copy-btn" onclick="navigator.clipboard.writeText('scheduler FCFS')">Copy</button>
+          </div>
+          <p style="font-size: 0.95rem; color: #cbd5e1">
+            Swaps the scheduling rulebook on the fly. The CPU will stop time-slicing and process tasks completely in order of creation.
+          </p>
+        </div>
+        <div class="command-step" style="margin-top: 30px;">
+          <div class="command-title">Run Banker's Deadlock Safety Check</div>
+          <div class="command-code-box">
+            <span>deadlock</span>
+            <button class="copy-btn" onclick="navigator.clipboard.writeText('deadlock')">Copy</button>
+          </div>
+          <p style="font-size: 0.95rem; color: #cbd5e1">
+            Runs a mathematical safety check to see if the current system allocations would lead to circular waiting deadlocks.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Configurations Panel -->
+    <section>
+      <h2><span class="header-icon">🛠️</span> <span class="header-text">Simulation Configurations</span></h2>
+      <div class="panel-card">
+        <div class="two-col-layout">
+          <div class="panel-description">
+            <h3>Simulation Options & Schedulers</h3>
+            <p>Use the drop-down menu in the window header to audit process dependencies and alter execution policy rules on the fly.</p>
+            <div class="details-list">
+              <div class="details-item">
+                <strong>🛡️ Run Banker's Check (Deadlock Audit)</strong>
+                <p>Audits system allocations. Just like multiple chefs sharing a blender and oven can lock each other up waiting indefinitely (a deadlock), the Banker's check calculates if safe sequence paths exist to avoid circular dependency blockages.</p>
+              </div>
+              <div class="details-item cyan">
+                <strong>📋 Round Robin (RR)</strong>
+                <p>Equally slices CPU execution into 2-tick turns (Quantum = 2). Ensures the chef spends equal, short turns cooking each order so that no customer is ignored.</p>
+              </div>
+              <div class="details-item green">
+                <strong>📋 First-Come First-Served (FCFS)</strong>
+                <p>Simplest queue. The chef cooks each order from beginning to end in the exact sequence they arrived in the kitchen.</p>
+              </div>
+              <div class="details-item orange">
+                <strong>📋 Priority Scheduling</strong>
+                <p>Prioritizes urgent tasks. The chef prepares the most critical order in the queue first, regardless of when it arrived.</p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="screenshot-wrapper" style="max-width: 320px; margin: 0 auto;">
+              <div class="screenshot-container">
+                <img src="web/public/simulation_menu.png" alt="Simulator Configuration Menu Screenshot" class="screenshot-img">
+              </div>
+              <div class="screenshot-caption">
+                <span>The kernel tools options and scheduling algorithms selector.</span>
+                <span class="screenshot-badge">Settings Menu</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>NexusOS Simulator Walkthrough | Crafted in HTML, React, & Electron</p>
+    </footer>
+  </div>
+
+</body>
+</html>

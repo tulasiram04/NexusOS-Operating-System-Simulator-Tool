@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusOS — Performance Control Center & Operating System Simulator Handbook</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --blue: #000080; /* Win32 Blue Accent */
+      --blue-light: #EFF6FF;
+      --blue-dark: #000050;
+      --emerald: #228B22; /* Win32 Healthy Green */
+      --emerald-light: #EFFDF4;
+      --emerald-dark: #1B5E20;
+      --indigo: #4F46E5;
+      --indigo-light: #E0E7FF;
+      --indigo-dark: #3730A3;
+      --bg: #F3F4F6; /* Windows classic gray background */
+      --surface: #FFFFFF;
+      --border: #D1D5DB;
+      --text: #111827;
+      --text-2: #374151;
+      --text-3: #6B7280;
+      --sidebar-w: 270px;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh
+    }
+
+    /* ── SIDEBAR ── */
+    #sidebar {
+      width: var(--sidebar-w);
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      background: #fff;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      z-index: 100;
+      padding-bottom: 40px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #sidebar::-webkit-scrollbar {
+      width: 4px
+    }
+
+    #sidebar::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px
+    }
+
+    .sidebar-logo {
+      padding: 20px 20px 14px;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .sidebar-logo h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--blue);
+      letter-spacing: -.3px;
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .sidebar-logo p {
+      font-size: 11px;
+      color: var(--text-3);
+      margin-top: 2px
+    }
+
+    #search-box {
+      margin: 12px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      width: calc(100% - 24px);
+    }
+
+    #search-box:focus {
+      border-color: var(--blue)
+    }
+
+    .nav-group {
+      margin-top: 6px
+    }
+
+    .nav-group-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-3);
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      padding: 10px 20px 4px
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 20px;
+      font-size: 12.5px;
+      color: var(--text-2);
+      text-decoration: none;
+      border-left: 3px solid transparent;
+      transition: all .15s
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      color: var(--blue);
+      background: #EFF6FF;
+      border-left-color: var(--blue)
+    }
+
+    .nav-link .icon {
+      font-size: 14px;
+      width: 18px;
+      text-align: center
+    }
+
+    /* ── MAIN ── */
+    #main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 0 0 80px
+    }
+
+    /* ── TOP BAR ── */
+    #topbar {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      background: rgba(255, 255, 255, .92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #topbar h2 {
+      font-size: 14px;
+      color: var(--text-3);
+      font-weight: 500
+    }
+
+    .badge {
+      background: var(--blue-light);
+      color: var(--blue-dark);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px
+    }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+      padding: 60px 40px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 12px
+    }
+
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 42px;
+      line-height: 1.15;
+      color: var(--text);
+      margin-bottom: 16px
+    }
+
+    .hero h1 span {
+      color: var(--blue)
+    }
+
+    .hero p {
+      font-size: 16px;
+      color: var(--text-2);
+      max-width: 600px;
+      line-height: 1.7
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 24px;
+      margin-top: 32px;
+      flex-wrap: wrap
+    }
+
+    .stat-pill {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow)
+    }
+
+    .stat-pill strong {
+      font-size: 18px;
+      color: var(--blue)
+    }
+
+    .stat-pill span {
+      font-size: 12px;
+      color: var(--text-3)
+    }
+
+    /* ── SECTION ── */
+    .section {
+      padding: 50px 40px;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .section h2 {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .section-subtitle {
+      font-size: 14px;
+      color: var(--text-3);
+      margin-bottom: 32px
+    }
+
+    /* ── CARDS ── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+      margin-top: 24px
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      transition: box-shadow .2s, transform .2s;
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-2px)
+    }
+
+    .card-icon {
+      font-size: 28px;
+      margin-bottom: 12px
+    }
+
+    .card h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text)
+    }
+
+    .card p {
+      font-size: 13px;
+      color: var(--text-3);
+      line-height: 1.65
+    }
+
+    /* Glass card */
+    .glass-card {
+      background: rgba(255, 255, 255, .7);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, .9);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 4px 30px rgba(37, 99, 235, .08);
+    }
+
+    /* ── CODE BLOCK ── */
+    .code-wrap {
+      position: relative;
+      margin: 16px 0
+    }
+
+    .code-wrap pre {
+      background: #111827;
+      color: #e5e7eb;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      padding: 20px;
+      border-radius: 10px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .code-wrap .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #374151;
+      color: #d1d5db;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background .2s;
+    }
+
+    .code-wrap .copy-btn:hover {
+      background: var(--blue)
+    }
+
+    .code-wrap .copy-btn.copied {
+      background: var(--blue);
+      color: #fff
+    }
+
+    /* Inline code */
+    code {
+      background: #E5E7EB;
+      color: #1E40AF;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 4px
+    }
+
+    /* ── STEPS ── */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0
+    }
+
+    .step {
+      display: flex;
+      gap: 20px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .step:last-child {
+      border-bottom: none
+    }
+
+    .step-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .step-body h4 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px
+    }
+
+    .step-body p {
+      font-size: 13px;
+      color: var(--text-3);
+      line-height: 1.65
+    }
+
+    /* ── TABLE ── */
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 13px
+    }
+
+    .info-table th {
+      background: #F9FAFB;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--text-2)
+    }
+
+    .info-table td {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      color: var(--text-3);
+      vertical-align: top
+    }
+
+    .info-table tr:hover td {
+      background: #F9FAFB
+    }
+
+    /* ── ALERT BOXES ── */
+    .alert {
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 13px;
+      margin: 12px 0;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start
+    }
+
+    .alert-green {
+      background: #D1FAE5;
+      color: #065F46;
+      border-left: 4px solid var(--emerald)
+    }
+
+    .alert-blue {
+      background: #DBEAFE;
+      color: #1E40AF;
+      border-left: 4px solid var(--blue)
+    }
+
+    .alert-yellow {
+      background: #FEF3C7;
+      color: #92400E;
+      border-left: 4px solid #F59E0B
+    }
+
+    .alert-red {
+      background: #FEE2E2;
+      color: #991B1B;
+      border-left: 4px solid #EF4444
+    }
+
+    /* ── DIAGRAM BLOCK ── */
+    .diagram-wrap {
+      background: #1E293B;
+      border-radius: 12px;
+      padding: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      margin: 20px 0;
+      display: flex;
+      justify-content: center;
+      box-shadow: var(--shadow)
+    }
+
+    /* ── IMAGE WRAP ── */
+    .img-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin: 20px 0;
+      box-shadow: var(--shadow-lg);
+      background: #fff;
+      padding: 10px
+    }
+
+    .img-box img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px
+    }
+
+    .img-caption {
+      font-size: 12px;
+      color: var(--text-3);
+      text-align: center;
+      margin-top: 10px;
+      font-style: italic
+    }
+
+    /* ── COLLAPSIBLE Q&A ── */
+    .qa-group {
+      margin-top: 16px
+    }
+
+    .qa-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      box-shadow: var(--shadow)
+    }
+
+    .qa-header {
+      padding: 16px 20px;
+      font-weight: 600;
+      font-size: 14.5px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    .qa-header::after {
+      content: '+';
+      font-size: 18px;
+      font-weight: 400;
+      color: var(--text-3);
+      transition: transform .25s
+    }
+
+    .qa-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .3s ease-out, padding .3s ease-out;
+      background: #FAFBFD;
+      font-size: 13.5px;
+      color: var(--text-2);
+      line-height: 1.7;
+    }
+
+    .qa-card.open .qa-header::after {
+      content: '−';
+    }
+
+    .qa-card.open .qa-body {
+      max-height: 500px;
+      padding: 20px;
+      border-top: 1px solid var(--border)
+    }
+
+    /* ── MOBILE BAR ── */
+    #mobile-bar {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 50px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      z-index: 101;
+      padding: 0 20px;
+      align-items: center;
+      justify-content: space-between
+    }
+
+    .hamburger {
+      font-size: 20px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      outline: none
+    }
+
+    @media (max-width: 768px) {
+      #sidebar {
+        transform: translateX(-100%);
+        transition: transform .3s ease;
+        top: 50px;
+        height: calc(100vh - 50px)
+      }
+
+      #sidebar.open {
+        transform: translateX(0)
+      }
+
+      #main {
+        margin-left: 0;
+        padding-top: 50px
+      }
+
+      #mobile-bar {
+        display: flex
+      }
+
+      #topbar {
+        display: none
+      }
+
+      .hero {
+        padding: 40px 20px
+      }
+
+      .section {
+        padding: 40px 20px
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- MOBILE BAR -->
+  <div id="mobile-bar">
+    <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    <div style="font-size: 14px; font-weight: 700; color: var(--blue)">NexusOS Handbook</div>
+    <div style="width: 20px"></div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <h1>💻 NexusOS Simulator</h1>
+      <p>Performance Control & Core Engine</p>
+    </div>
+
+    <input type="text" id="search-box" placeholder="Search parameters, sections..." />
+
+    <div class="nav-group">
+      <div class="nav-group-label">Getting Started</div>
+      <a href="#overview" class="nav-link active"><span class="icon">ℹ️</span> Overview</a>
+      <a href="#ui-breakdown" class="nav-link"><span class="icon">🖥️</span> UI breakdown</a>
+      <a href="#cli-commands" class="nav-link"><span class="icon">⌨️</span> CLI Command Guide</a>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Architecture</div>
+      <a href="#core-architecture" class="nav-link"><span class="icon">⚙️</span> Full-Stack System</a>
+      <a href="#scheduler-states" class="nav-link"><span class="icon">🔄</span> Scheduler Lifecycle</a>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Detailed Subsystems</div>
+      <a href="#cpu-scheduler" class="nav-link"><span class="icon">📊</span> CPU Scheduling</a>
+      <a href="#memory-paging" class="nav-link"><span class="icon">💾</span> RAM & Page Allocators</a>
+      <a href="#deadlock-bankers" class="nav-link"><span class="icon">🛡️</span> Banker's Checks</a>
+      <a href="#virtual-filesystem" class="nav-link"><span class="icon">📁</span> Virtual Filesystem</a>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Interview Companion</div>
+      <a href="#interview-qa" class="nav-link"><span class="icon">💬</span> HR Interview Q&A</a>
+      <a href="#project-status" class="nav-link"><span class="icon">📈</span> Project Components</a>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main id="main">
+    <!-- TOP BAR -->
+    <div id="topbar">
+      <h2>NexusOS Core Engine Handbook</h2>
+      <span class="badge">v2.0.0 Production</span>
+    </div>
+
+    <!-- HERO HEADER -->
+    <section class="hero">
+      <div class="hero-tag">Core Architecture Handbook</div>
+      <h1>Performance <span>Control Center</span></h1>
+      <p>A full-stack, low-latency operating system simulator. Visualizes scheduling, memory paging, inode virtual disks, and bankers safety loops using a multi-threaded C++ engine wrapped in a retro React/Electron dashboard.</p>
+      
+      <div class="hero-stats">
+        <div class="stat-pill">
+          <strong>C++17</strong>
+          <span>Core Engine</span>
+        </div>
+        <div class="stat-pill">
+          <strong>React 19</strong>
+          <span>GUI Dashboard</span>
+        </div>
+        <div class="stat-pill">
+          <strong>Electron</strong>
+          <span>Desktop Host</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: OVERVIEW -->
+    <section class="section" id="overview">
+      <h2>ℹ️ Project Overview</h2>
+      <p class="section-subtitle">Visual performance monitoring and systems engineering simulator</p>
+
+      <p>NexusOS is an interactive operating system simulator designed to bridge low-level core system processes and high-level visual performance monitoring. It comprises a core multi-threaded kernel backend written in standard C++ and an modular desktop manager dashboard built using React and TypeScript.</p>
+      
+      <div class="alert alert-blue">
+        <span>💡</span>
+        <div>
+          <strong>Architecture Note:</strong> Unlike heavy virtual machines (VMs) that execute real machine binaries, NexusOS acts as a high-fidelity algorithm simulator, permitting complete inspection of system states without lower-level hypervisor overhead.
+        </div>
+      </div>
+
+      <div class="img-box">
+        <img src="screenshot.png" alt="NexusOS Control Center Windows Classic Interface Screenshot" />
+        <div class="img-caption">Figure 1. The Windows Classic styled performance Control Center showing dynamic process list grids, SVG graphs, and terminal outputs.</div>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>Starvation Aging</h3>
+          <p>The scheduler monitors thread execution metrics and ages tasks to prevent starvation in priority-based schedules.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎯</div>
+          <h3>First-Fit & Buddy Mapping</h3>
+          <p>Maintains physical frames and page maps dynamically, performing compaction and buddy splitting/coalescing.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📁</div>
+          <h3>Inode Disk Formatter</h3>
+          <p>Simulates real index nodes and sector allocations, compiling filesystem trees into a portable disk image.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: UI BREAKDOWN -->
+    <section class="section" id="ui-breakdown">
+      <h2>🖥️ Performance Dashboard UI Breakdown</h2>
+      <p class="section-subtitle">Explanation of every panel and controller box on the visual screen</p>
+
+      <table class="info-table">
+        <thead>
+          <tr>
+            <th style="width: 200px">Visual Box</th>
+            <th>Description & Mechanics</th>
+            <th>State Triggers (Why it Changes)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Toolbar Buttons</strong></td>
+            <td>Contains the central execution controllers (Run, Stop, Clear, Help).</td>
+            <td>Toggles continuous tick loops, pauses processes, or flushes prompt buffers on mouse clicks.</td>
+          </tr>
+          <tr>
+            <td><strong>Active Status Strip</strong></td>
+            <td>Horizontal bar showing username, current scheduling algorithm, tick count, uptime, and system health status.</td>
+            <td>Reflects shell parameters changes (e.g. changing quantum values or swapping scheduling strategies).</td>
+          </tr>
+          <tr>
+            <td><strong>Live System Overview</strong></td>
+            <td>Visual progress bars and metric outputs for instantaneous CPU utilization %, RAM usage, ticks, switches, and uptime.</td>
+            <td>Fluctuates dynamically depending on the state of the active execution threads.</td>
+          </tr>
+          <tr>
+            <td><strong>CPU & Memory History</strong></td>
+            <td>Rolling SVG line charts tracking resource workloads over the last 50 ticks.</td>
+            <td>Updates dynamically on every execution tick, shifting data vectors to scroll graphs to the left.</td>
+          </tr>
+          <tr>
+            <td><strong>Process Queues</strong></td>
+            <td>Visual tracking of process states across Running, Ready, Waiting, and Blocked queues.</td>
+            <td>Transitions threads based on CPU scheduler preemption steps or random I/O waits resolving.</td>
+          </tr>
+          <tr>
+            <td><strong>Process Table</strong></td>
+            <td>Tabular listing representing all loaded Process Control Blocks (PCBs) and execution statistics (PIDs, wait/response times).</td>
+            <td>Populated when new processes are initialized and updated on execution ticks. Row selections allow process termination controls.</td>
+          </tr>
+          <tr>
+            <td><strong>Segmented Memory Map</strong></td>
+            <td>Color-coded grid block mapping RAM frames allocations (Green: Used, Yellow: Inactive page, Grey: Free partition).</td>
+            <td>Dynamic allocators claim blocks when processes spawn and release/merge blocks on thread termination.</td>
+          </tr>
+          <tr>
+            <td><strong>System Logs & Terminal</strong></td>
+            <td>Log console listing the latest 10 kernel events and a fully interactive virtual shell for running CLI scripts.</td>
+            <td>Updates sequentially on system events or user terminal submissions.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION: CLI COMMAND GUIDE -->
+    <section class="section" id="cli-commands">
+      <h2>⌨️ Virtual Terminal CLI Command Guide</h2>
+      <p class="section-subtitle">Core shell operations supported inside the System Terminal</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h4>Process Management (`create` & `kill`)</h4>
+            <p>Spawn active tasks with customized priorities, CPU burst requirements, and memory sizes (in KB):</p>
+            <div class="code-wrap">
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              <pre>create Chrome 2 15 512
+create VSCode 1 20 1024
+kill 100</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h4>Simulation Controls (`run`)</h4>
+            <p>Advance the scheduler and increment execution registers by a specific tick quantity:</p>
+            <div class="code-wrap">
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              <pre>run 30</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h4>Subsystem Queries (`cpu`, `memory`, `deadlock`)</h4>
+            <p>Inspect system hardware parameters, cycle-detection graphs, and memory maps:</p>
+            <div class="code-wrap">
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              <pre>cpu
+memory
+deadlock</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: CORE ARCHITECTURE -->
+    <section class="section" id="core-architecture">
+      <h2>⚙️ Full-Stack System Architecture</h2>
+      <p class="section-subtitle">Multi-threaded simulator bridge layout</p>
+      
+      <p>NexusOS operates as a dual-layer architecture: a low-latency execution core backend and a modular GUI controller application frontend. State synchronization is achieved through structured IPC (Inter-Process Communication) and state serialization channels.</p>
+
+      <div class="diagram-wrap">
+        <svg width="680" height="260" viewBox="0 0 680 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- C++ core -->
+          <rect x="10" y="10" width="200" height="230" rx="8" fill="#1f2937" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="110" y="40" fill="#f3f4f6" font-family="Outfit" font-weight="700" font-size="14" text-anchor="middle">C++ Kernel Backend</text>
+          <rect x="25" y="65" width="170" height="30" rx="4" fill="#111827" stroke="#374151"/>
+          <text x="110" y="84" fill="#9ca3af" font-family="Outfit" font-size="11" text-anchor="middle">Multi-threaded Schedulers</text>
+          <rect x="25" y="105" width="170" height="30" rx="4" fill="#111827" stroke="#374151"/>
+          <text x="110" y="124" fill="#9ca3af" font-family="Outfit" font-size="11" text-anchor="middle">RAM Allocator Engine</text>
+          <rect x="25" y="145" width="170" height="30" rx="4" fill="#111827" stroke="#374151"/>
+          <text x="110" y="164" fill="#9ca3af" font-family="Outfit" font-size="11" text-anchor="middle">RAG Deadlock Scanners</text>
+          <rect x="25" y="185" width="170" height="30" rx="4" fill="#111827" stroke="#374151"/>
+          <text x="110" y="204" fill="#9ca3af" font-family="Outfit" font-size="11" text-anchor="middle">FAT Virtual Sector Disks</text>
+
+          <!-- Native Bridge -->
+          <rect x="240" y="45" width="200" height="160" rx="8" fill="#1f2937" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="340" y="75" fill="#f3f4f6" font-family="Outfit" font-weight="700" font-size="14" text-anchor="middle">Electron Native Host</text>
+          <rect x="255" y="100" width="170" height="30" rx="4" fill="#111827" stroke="#374151"/>
+          <text x="340" y="119" fill="#9ca3af" font-family="Outfit" font-size="11" text-anchor="middle">State Serialization IPC</text>
+          <rect x="255" y="140" width="170" height="30" rx="4" fill="#111827" stroke="#374151"/>
+          <text x="340" y="159" fill="#9ca3af" font-family="Outfit" font-size="11" text-anchor="middle">IPC Window Controls</text>
+
+          <!-- React UI -->
+          <rect x="470" y="10" width="200" height="230" rx="8" fill="#1f2937" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="570" y="40" fill="#f3f4f6" font-family="Outfit" font-weight="700" font-size="14" text-anchor="middle">React 19 Frontend</text>
+          <rect x="485" y="65" width="170" height="30" rx="4" fill="#111827" stroke="#374151"/>
+          <text x="570" y="84" fill="#9ca3af" font-family="Outfit" font-size="11" text-anchor="middle">Windows Classic GUI</text>
+          <rect x="485" y="105" width="170" height="30" rx="4" fill="#111827" stroke="#374151"/>
+          <text x="570" y="124" fill="#9ca3af" font-family="Outfit" font-size="11" text-anchor="middle">Interactive Shell Prompts</text>
+          <rect x="485" y="145" width="170" height="30" rx="4" fill="#111827" stroke="#374151"/>
+          <text x="570" y="164" fill="#9ca3af" font-family="Outfit" font-size="11" text-anchor="middle">Rolling SVG Histograms</text>
+          <rect x="485" y="185" width="170" height="30" rx="4" fill="#111827" stroke="#374151"/>
+          <text x="570" y="204" fill="#9ca3af" font-family="Outfit" font-size="11" text-anchor="middle">Splitter Drag Handlers</text>
+
+          <!-- Connection Paths -->
+          <path d="M 210 125 L 240 125" stroke="#9ca3af" stroke-width="2" stroke-dasharray="3,3"/>
+          <path d="M 440 125 L 470 125" stroke="#9ca3af" stroke-width="2" stroke-dasharray="3,3"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION: SCHEDULER LIFECYCLE -->
+    <section class="section" id="scheduler-states">
+      <h2>🔄 Scheduler Process State Transitions</h2>
+      <p class="section-subtitle">Flowchart describing process state queues lifecycle</p>
+
+      <p>Simulated threads advance through the classical five-state process transition model. Execution is driven by scheduler queue steps and time slice quantum expiration triggers.</p>
+
+      <div class="diagram-wrap">
+        <svg width="680" height="240" viewBox="0 0 680 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- State: Created -->
+          <rect x="10" y="95" width="80" height="40" rx="4" fill="#1f2937" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="50" y="119" fill="#f3f4f6" font-family="Outfit" font-size="11" text-anchor="middle">CREATED</text>
+
+          <!-- State: Ready -->
+          <rect x="140" y="95" width="80" height="40" rx="4" fill="#1f2937" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="180" y="119" fill="#f3f4f6" font-family="Outfit" font-size="11" text-anchor="middle">READY</text>
+
+          <!-- State: Running -->
+          <rect x="290" y="95" width="100" height="40" rx="4" fill="#1f2937" stroke="#10b981" stroke-width="2"/>
+          <text x="340" y="119" fill="#f3f4f6" font-family="Outfit" font-weight="700" font-size="12" text-anchor="middle">RUNNING</text>
+
+          <!-- State: Waiting -->
+          <rect x="290" y="175" width="100" height="40" rx="4" fill="#1f2937" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="340" y="199" fill="#f3f4f6" font-family="Outfit" font-size="11" text-anchor="middle">WAITING</text>
+
+          <!-- State: Terminated -->
+          <rect x="490" y="95" width="90" height="40" rx="4" fill="#1f2937" stroke="#9ca3af" stroke-width="1.5"/>
+          <text x="535" y="119" fill="#f3f4f6" font-family="Outfit" font-size="11" text-anchor="middle">TERMINATED</text>
+
+          <!-- Transitions -->
+          <!-- Admit -->
+          <path d="M 90 115 L 140 115" stroke="#9ca3af" stroke-width="1.5"/>
+          <polygon points="140,115 134,111 134,119" fill="#9ca3af"/>
+          <text x="115" y="107" fill="#9ca3af" font-family="Outfit" font-size="9" text-anchor="middle">Admit</text>
+
+          <!-- Dispatch -->
+          <path d="M 220 115 L 290 115" stroke="#9ca3af" stroke-width="1.5"/>
+          <polygon points="290,115 284,111 284,119" fill="#9ca3af"/>
+          <text x="255" y="107" fill="#9ca3af" font-family="Outfit" font-size="9" text-anchor="middle">Dispatch</text>
+
+          <!-- Timeout/Preempt -->
+          <path d="M 320 95 C 290 55, 230 55, 200 95" stroke="#9ca3af" stroke-width="1.5" fill="none"/>
+          <polygon points="200,95 202,87 208,92" fill="#9ca3af"/>
+          <text x="255" y="55" fill="#9ca3af" font-family="Outfit" font-size="9" text-anchor="middle">Timeout</text>
+
+          <!-- I/O Wait -->
+          <path d="M 340 135 L 340 175" stroke="#9ca3af" stroke-width="1.5"/>
+          <polygon points="340,175 336,169 344,169" fill="#9ca3af"/>
+          <text x="310" y="159" fill="#9ca3af" font-family="Outfit" font-size="9" text-anchor="middle">I/O Block</text>
+
+          <!-- I/O Event Done -->
+          <path d="M 290 195 C 220 195, 180 175, 180 135" stroke="#9ca3af" stroke-width="1.5" fill="none"/>
+          <polygon points="180,135 176,141 184,141" fill="#9ca3af"/>
+          <text x="200" y="185" fill="#9ca3af" font-family="Outfit" font-size="9" text-anchor="middle">I/O Complete</text>
+
+          <!-- Exit -->
+          <path d="M 390 115 L 490 115" stroke="#9ca3af" stroke-width="1.5"/>
+          <polygon points="490,115 484,111 484,119" fill="#9ca3af"/>
+          <text x="440" y="107" fill="#9ca3af" font-family="Outfit" font-size="9" text-anchor="middle">Exit</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION: CPU SCHEDULER -->
+    <section class="section" id="cpu-scheduler">
+      <h2>📊 CPU Scheduling Subsystem</h2>
+      <p class="section-subtitle">Scheduling strategies and execution controllers</p>
+
+      <p>The simulator core isolates scheduling algorithms using the Strategy design pattern, allowing the active algorithm to be swapped dynamically via terminal or menu options. Time metrics (waiting, execution, and response time) are recalculated on every tick event.</p>
+      
+      <div class="alert alert-green">
+        <span>✅</span>
+        <div>
+          <strong>Round Robin preemption check:</strong> In RR mode, the scheduler checks if process execution times are divisible by the active time quantum. If true, the running thread is preempted and shifted back to the READY queue.
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: RAM & PAGE ALLOCATOR -->
+    <section class="section" id="memory-paging">
+      <h2>💾 RAM & Page Allocators</h2>
+      <p class="section-subtitle">Memory partition maps and compaction</p>
+
+      <p>NexusOS manages a 4096 KB physical RAM space, split dynamically into partitions when processes are created. It simulates pages, page fault counters, segment tables, and compaction routines.</p>
+      
+      <div class="alert alert-yellow">
+        <span>⚠️</span>
+        <div>
+          <strong>Memory Compaction:</strong> On process exit, the deallocation module merges adjacent free memory partitions to prevent external memory fragmentation, ensuring large contiguous blocks are available for incoming processes.
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: BANKER'S SAFETY SCANS -->
+    <section class="section" id="deadlock-bankers">
+      <h2>🛡️ Banker's Deadlock Safety Checking</h2>
+      <p class="section-subtitle">Avoidance algorithms and circular dependency checks</p>
+
+      <p>To avoid deadlocks, the core provides checking routines for resource state allocations. This uses a dual-method detection approach:</p>
+      <ul>
+        <li><strong>Banker's Algorithm:</strong> Simulates safety check states by checking if a safe execution sequence exists for active processes based on remaining resource demands and total allocation limits.</li>
+        <li><strong>Resource Allocation Graphs (RAG):</strong> Builds nodes representing locks and active tasks. Runs DFS cycles scans to identify circular wait loops.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION: VIRTUAL FILESYSTEM -->
+    <section class="section" id="virtual-filesystem">
+      <h2>📁 Virtual Filesystem (VFS)</h2>
+      <p class="section-subtitle">Folder trees and file sector allocation mapping</p>
+
+      <p>The Virtual Filesystem (VFS) compiles index nodes representing folders and files. It allocates space in virtual disk blocks and provides basic VFS commands (like `mkdir`, `touch`, `rm`, `ls`, and `cd`) directly inside the interactive terminal shell.</p>
+    </section>
+
+    <!-- SECTION: HR INTERVIEW Q&A -->
+    <section class="section" id="interview-qa">
+      <h2>💬 HR Interview Q&A Guide</h2>
+      <p class="section-subtitle">Recruiter interview preparation cheat-sheet</p>
+
+      <div class="qa-group">
+        <div class="qa-card">
+          <div class="qa-header" onclick="toggleQA(this)">What is this project in simple words?</div>
+          <div class="qa-body">
+            NexusOS is an interactive operating system simulator. It executes scheduling algorithms, RAM paging schemes, and VFS commands in a custom C++ simulation core and visualizes hardware activity maps (Gantt charts, memory partitions, and CPU load) on a retro Windows XP-styled dashboard.
+          </div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-header" onclick="toggleQA(this)">What was the most challenging technical challenge?</div>
+          <div class="qa-body">
+            Synchronizing data between the multi-threaded simulation thread in the C++ kernel database and the Electron dashboard renderer. I solved this by implementing an event-driven IPC bridge. Additionally, creating draggable panel resizers that adjust console panel heights dynamically without visual clipping required complex responsive styling and coordinates event tracking.
+          </div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-header" onclick="toggleQA(this)">Why C++ backend and React/Electron frontend?</div>
+          <div class="qa-body">
+            C++ provides high execution performance, which is ideal for running low-level multi-threaded simulation cores. React and TypeScript allow us to develop rich performance panels, graphs, and layout splitters with high visual fidelity. Electron provides cross-platform packaging for desktop distribution.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: PROJECT COMPONENTS STATUS -->
+    <section class="section" id="project-status">
+      <h2>📈 Project Components Status</h2>
+      <p class="section-subtitle">Status check for simulator subsystems</p>
+
+      <div class="progress-item" style="margin-bottom: 12px">
+        <label style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px">
+          <strong>C++ Kernel Simulation Engine</strong>
+          <span>100% Operational</span>
+        </label>
+        <div class="progress-bar" style="height: 6px; background:#D1D5DB; border-radius:3px; overflow:hidden">
+          <div class="progress-fill" style="width: 100%; height:100%; background:var(--emerald)"></div>
+        </div>
+      </div>
+
+      <div class="progress-item" style="margin-bottom: 12px">
+        <label style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px">
+          <strong>React 19 UI Performance Panels</strong>
+          <span>100% Operational</span>
+        </label>
+        <div class="progress-bar" style="height: 6px; background:#D1D5DB; border-radius:3px; overflow:hidden">
+          <div class="progress-fill" style="width: 100%; height:100%; background:var(--emerald)"></div>
+        </div>
+      </div>
+
+      <div class="progress-item" style="margin-bottom: 12px">
+        <label style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px">
+          <strong>IPC Serialization Bridge & Window Manager</strong>
+          <span>100% Operational</span>
+        </label>
+        <div class="progress-bar" style="height: 6px; background:#D1D5DB; border-radius:3px; overflow:hidden">
+          <div class="progress-fill" style="width: 100%; height:100%; background:var(--emerald)"></div>
+        </div>
+      </div>
+
+      <div class="progress-item">
+        <label style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px">
+          <strong>VFS index node file systems</strong>
+          <span>100% Operational</span>
+        </label>
+        <div class="progress-bar" style="height: 6px; background:#D1D5DB; border-radius:3px; overflow:hidden">
+          <div class="progress-fill" style="width: 100%; height:100%; background:var(--emerald)"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Search function to filter sections and links
+    document.getElementById('search-box').addEventListener('input', function (e) {
+      const query = e.target.value.toLowerCase();
+      const sections = document.querySelectorAll('.section');
+      const navLinks = document.querySelectorAll('.nav-link');
+
+      sections.forEach(sec => {
+        const text = sec.innerText.toLowerCase();
+        if (text.includes(query)) {
+          sec.style.display = 'block';
+        } else {
+          sec.style.display = 'none';
+        }
+      });
+
+      navLinks.forEach(link => {
+        const text = link.innerText.toLowerCase();
+        if (text.includes(query)) {
+          link.style.display = 'flex';
+        } else {
+          link.style.display = 'none';
+        }
+      });
+    });
+
+    // Sidebar active link switching
+    const navLinks = document.querySelectorAll('.nav-link');
+    navLinks.forEach(link => {
+      link.addEventListener('click', function () {
+        navLinks.forEach(l => l.classList.remove('active'));
+        this.classList.add('active');
+
+        // Toggle sidebar on mobile
+        if (window.innerWidth <= 768) {
+          document.getElementById('sidebar').classList.remove('open');
+        }
+      });
+    });
+
+    // Highlight menu active section on scroll
+    window.addEventListener('scroll', function () {
+      const sections = document.querySelectorAll('.section');
+      let currentActiveId = '';
+
+      sections.forEach(sec => {
+        const rect = sec.getBoundingClientRect();
+        if (rect.top <= 150 && rect.bottom >= 150) {
+          currentActiveId = sec.getAttribute('id');
+        }
+      });
+
+      if (currentActiveId) {
+        navLinks.forEach(link => {
+          if (link.getAttribute('href') === '#' + currentActiveId) {
+            link.classList.add('active');
+          } else {
+            link.classList.remove('active');
+          }
+        });
+      }
+    });
+
+    // Toggle mobile sidebar
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    // Collapsible Q&A toggle
+    function toggleQA(element) {
+      const parent = element.parentElement;
+      parent.classList.toggle('open');
+    }
+
+    // Copy Code Block to clipboard
+    function copyCode(btn) {
+      const pre = btn.nextElementSibling;
+      const text = pre.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        btn.innerText = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.innerText = 'Copy';
+          btn.classList.remove('copied');
+        }, 2000);
+      });
+    }
+  </script>
+
+</body>
+
+</html>

@@ -9,6 +9,8 @@ NexusOS is an enterprise-grade, multi-threaded operating system simulation engin
 
 Instead of outputting simple dry terminal logs, NexusOS simulates and visualizes core computer science concepts—CPU scheduling queues, virtual paging table frame grids, Banker's resource matrices, deadlock Resource Allocation Graphs (RAG), and a sector-based Virtual File System (VFS)—in real-time.
 
+![NexusOS Desktop Control Center Dashboard](screenshot.png)
+
 ---
 
 ## 🏛️ System Architecture
@@ -54,14 +56,6 @@ graph TD
         Kernel <--> VFS
         Kernel <--> Monitor
     end
-    
-    classDef frontend fill:#d4ecff,stroke:#337ab7,stroke-width:2px;
-    classDef backend fill:#e2ffe2,stroke:#5cb85c,stroke-width:2px;
-    classDef ipc fill:#fff4d4,stroke:#f0ad4e,stroke-width:2px;
-    
-    class UI,State,Bridge frontend;
-    class Kernel,Logger,ProcMan,Sched,MemMan,Deadlock,VFS,Monitor backend;
-    class MainIPC,StdinOut ipc;
 ```
 
 ### 1. The C++17 Simulator Engine
